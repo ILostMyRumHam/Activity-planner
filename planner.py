@@ -1,9 +1,10 @@
 from timevalidation import (validate_input_amount, validate_input_time, current_time_to_time_object)
 from datetime import time
+from tqdm import tqdm
 
 select__starting_time = input("Select the starting time: format (HH:MM) ")
 #select_ending_time = input("[Optional] Select the ending time. Press enter to skip this optional argument: format (HH:MM) ")
-pomodoro_input = input("Select the number of activity blocks: format (positive integer) ")
+input_amount = validate_input_amount(input("Select the number of activity blocks: format (positive integer) "))
 text_input = input("Describe your activity: format (string) ")
 
 def validate_time_object(time_object: object, time_increment: int) -> object:
@@ -22,7 +23,6 @@ def validate_time_object(time_object: object, time_increment: int) -> object:
 
 starting_time = validate_input_time(select__starting_time)
 start_from = current_time_to_time_object(starting_time)
-input_amount = validate_input_amount(pomodoro_input)
 #end_at = ""
 
 def generate_pomodoro(start: str, amount: int = 1, activity_duration:int = 25, break_duration:int = 5) -> list[list]:
@@ -49,12 +49,18 @@ new_schedule = generate_pomodoro(start=start_from, amount=input_amount, activity
 
 
 def markdown_print(input_list: list[list], input_text:str = "Work Block", final_block:bool=False, starting_number:int=1):
-    '''Print the nested list in a Markdown-friendly format'''
+    '''Print the nested list in a Markdown-friendly format
+    If starting number is 0, the file mode will automatically be append and the number will continue from the last number in newplan.md
+
+    Return a markdown formatted string
+    '''
     formatted_text = input_text
-    increment = starting_number
-    text_out = ""
+
+    increment = check_starting_number(starting_number)
+    text_out = "\n"
+
     if input_list:
-        for index, entry in enumerate(input_list):
+        for index, entry in tqdm(enumerate(input_list)):
             if entry:
                 pomorodo = entry[0]
                 break_start = entry[1]
@@ -75,8 +81,36 @@ def markdown_print(input_list: list[list], input_text:str = "Work Block", final_
                 increment += 1
     return text_out
 
+edit_mode_input = input("Choose the mode to open the file in: format (r = read, w = write, a = append) ") 
+
+def validate_mode_input(input_char):
+    '''Defaults to read mode'''
+    if len(input_char) != 1:
+        return 'r'
+    else:
+        match input_char.lower():
+            case 'w':
+                return 'w'
+            case 'a':
+                return 'a'
+            case _:
+                return 'r'
+            
+def check_starting_number(input_number: int = 1):
+    if input_number != 0:
+        return input_number
+    else:
+        with open("newplan.md", "r") as file:
+            file_lines = file.readlines()
+            if file_lines:
+                number = int("".join([char for char in file_lines[-3] if char.isdigit()]))+1
+                return number
+        
+
 def print_to_new_file(formatting_function):
-    with open("newplan.md", "w") as file:
+    with open("newplan.md", validate_mode_input(edit_mode_input)) as file:
         file.write(formatting_function)
 
-print_to_new_file(markdown_print(new_schedule, text_input, final_block=False, starting_number=4))
+print_to_new_file(markdown_print(new_schedule, text_input, final_block=False, starting_number=1))
+
+# if starting number is 0, the file mode will automatically be append and the number will continue from the last number in newplan.md

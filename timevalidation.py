@@ -27,6 +27,11 @@ def validate_input_time(time_input):
     return starting_time
 
 def validate_input_amount(amount_input):
-    '''Some input validation. Incomplete'''
-    max_pomodoros = amount_input if amount_input.isdigit() else 1
-    return int(max_pomodoros)
+    '''Some input number validation.'''
+    running = True
+    while(running):
+        if amount_input.isdigit():
+            running = False
+            return int(amount_input)
+        else:
+            amount_input = input("Try again: ")
